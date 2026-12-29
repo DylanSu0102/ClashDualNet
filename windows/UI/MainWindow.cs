@@ -119,7 +119,7 @@ namespace ClashNetSwitcher.UI
 
             Title = "ClashDualNet — Clash 双网切换 (Windows)";
             Width = 656;
-            Height = 750;
+            Height = 785;
             ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = BgCanvas;
@@ -973,6 +973,8 @@ namespace ClashNetSwitcher.UI
             pStack.Children.Add(new TextBlock { Text = "保护与偏好", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = TextSecondary, Margin = new Thickness(0, 0, 0, 6) });
 
             pStack.Children.Add(MakeToggle("副网卡断开 / 掉线时自动关闭 Clash TUN（防泄漏到主网）", settings.AutoProtectOnDisconnect, v => { var st = TrafficTracker.Shared.CurrentSettings; st.AutoProtectOnDisconnect = v; _onUpdateSettings(st); }));
+            pStack.Children.Add(MakeDivider());
+            pStack.Children.Add(MakeToggle("副网卡模式下未匹配规则强制直连（防软件升级偷跑流量）", settings.WhitelistDirectFallback, v => { var st = TrafficTracker.Shared.CurrentSettings; st.WhitelistDirectFallback = v; _onUpdateSettings(st); }));
             pStack.Children.Add(MakeDivider());
             pStack.Children.Add(MakeToggle("流量超额 100% 时自动关闭 Clash TUN（仅副网卡模式）", settings.AutoStopOnQuota, v => { var st = TrafficTracker.Shared.CurrentSettings; st.AutoStopOnQuota = v; _onUpdateSettings(st); }));
             pStack.Children.Add(MakeDivider());

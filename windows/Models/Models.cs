@@ -120,6 +120,9 @@ namespace ClashNetSwitcher.Models
         [JsonPropertyName("autoProtectOnDisconnect")]
         public bool AutoProtectOnDisconnect { get; set; } = true;
 
+        [JsonPropertyName("whitelistDirectFallback")]
+        public bool WhitelistDirectFallback { get; set; } = true;
+
         [JsonPropertyName("spikeAlertEnabled")]
         public bool SpikeAlertEnabled { get; set; } = true;
 

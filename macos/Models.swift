@@ -105,6 +105,7 @@ struct TrafficSettings: Codable, Equatable {
     var monthlyLimitMB: Double = 10240     // 0 = 不限
     var billingResetDay: Int = 1           // 1...28
     var autoStopOnQuota: Bool = false
+    var whitelistDirectFallback: Bool = true
     var spikeAlertEnabled: Bool = true
     var spikeThresholdMBps: Double = 2.0
     var showUsageInMenuBar: Bool = true
@@ -118,6 +119,7 @@ struct TrafficSettings: Codable, Equatable {
         self.monthlyLimitMB = try c.decodeIfPresent(Double.self, forKey: .monthlyLimitMB) ?? 10240
         self.billingResetDay = max(1, min(28, try c.decodeIfPresent(Int.self, forKey: .billingResetDay) ?? 1))
         self.autoStopOnQuota = try c.decodeIfPresent(Bool.self, forKey: .autoStopOnQuota) ?? false
+        self.whitelistDirectFallback = try c.decodeIfPresent(Bool.self, forKey: .whitelistDirectFallback) ?? true
         self.spikeAlertEnabled = try c.decodeIfPresent(Bool.self, forKey: .spikeAlertEnabled) ?? true
         self.spikeThresholdMBps = try c.decodeIfPresent(Double.self, forKey: .spikeThresholdMBps) ?? 2.0
         self.showUsageInMenuBar = try c.decodeIfPresent(Bool.self, forKey: .showUsageInMenuBar) ?? true

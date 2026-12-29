@@ -163,9 +163,21 @@ final class SwitcherViewModel: ObservableObject {
     }
 
     func updateSettings(_ newSettings: TrafficSettings) {
+        let prevWhitelist = settings.whitelistDirectFallback
         settings = newSettings
         tracker.updateSettings(newSettings)
         traffic = tracker.currentSnapshot()
+        if prevWhitelist != newSettings.whitelistDirectFallback {
+            if status.mode == .usb {
+                switchMode(.usb)
+            } else {
+                feedback = ApplyResult(
+                    success: true,
+                    isWarning: false,
+                    message: "已保存 USB 白名单直连兜底设置，下次切换到 USB 模式时自动生效。"
+                )
+            }
+        }
     }
 
     func resetTodayTraffic() {
@@ -379,7 +391,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
         }
         .padding(16)
-        .frame(width: 600, height: 710)
+        .frame(width: 600, height: 745)
     }
 
     // MARK: Header
@@ -888,6 +900,14 @@ struct ContentView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundColor(.secondary)
 
+                Toggle("USB 模式下未匹配规则强制直连（防软件升级偷跑流量）", isOn: Binding(
+                    get: { vm.settings.whitelistDirectFallback },
+                    set: { var s = vm.settings; s.whitelistDirectFallback = $0; vm.updateSettings(s) }
+                ))
+                .font(.callout)
+
+                Divider()
+
                 Toggle("超额 100% 时自动关闭 Clash TUN（仅 USB 模式）", isOn: Binding(
                     get: { vm.settings.autoStopOnQuota },
                     set: { var s = vm.settings; s.autoStopOnQuota = $0; vm.updateSettings(s) }
@@ -1330,7 +1350,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
         let hostingView = NSHostingView(rootView: ContentView(vm: vm))
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 600, height: 710),
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 745),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false

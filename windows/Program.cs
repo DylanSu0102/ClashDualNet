@@ -463,9 +463,25 @@ namespace ClashNetSwitcher
 
         private static void UpdateSettings(TrafficSettings s)
         {
+            bool prevWhitelist = TrafficTracker.Shared.CurrentSettings.WhitelistDirectFallback;
             TrafficTracker.Shared.UpdateSettings(s);
             _traffic = TrafficTracker.Shared.CurrentSnapshot();
             _mainWindow?.Render();
+            if (prevWhitelist != s.WhitelistDirectFallback)
+            {
+                if (_status.Mode == NetworkMode.Secondary)
+                {
+                    SwitchModeAsync(NetworkMode.Secondary);
+                }
+                else
+                {
+                    _mainWindow?.SetFeedback(new ApplyResult
+                    {
+                        Success = true,
+                        Message = "已保存副网卡白名单直连兜底设置，下次切换到外网副网卡模式时自动生效。"
+                    });
+                }
+            }
         }
 
         private static void ResetToday()

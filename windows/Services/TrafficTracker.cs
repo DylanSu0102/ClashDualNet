@@ -77,6 +77,7 @@ namespace ClashNetSwitcher.Services
                         BillingResetDay = s.BillingResetDay,
                         AutoStopOnQuota = s.AutoStopOnQuota,
                         AutoProtectOnDisconnect = s.AutoProtectOnDisconnect,
+                        WhitelistDirectFallback = s.WhitelistDirectFallback,
                         SpikeAlertEnabled = s.SpikeAlertEnabled,
                         SpikeThresholdMBps = s.SpikeThresholdMBps,
                         SelectedAdapterName = s.SelectedAdapterName,

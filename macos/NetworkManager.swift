@@ -47,7 +47,32 @@ final class NetworkModeManager {
         return "/var/run/clash-verge-service/users/501/verge-mihomo.sock"
     }
 
-    private func makeUSBScriptTemplate(gateway: String) -> String {
+    private func makeUSBScriptTemplate(gateway: String, whitelistDirectFallback: Bool) -> String {
+        let ruleGuardBlock = whitelistDirectFallback ? """
+          if (Array.isArray(config.rules)) {
+            const cleaned = [];
+            for (const rule of config.rules) {
+              if (typeof rule !== 'string') continue;
+              const trimmed = rule.trim();
+              if (!trimmed) continue;
+              const parts = trimmed.split(',').map((s) => s.trim());
+              const rType = (parts[0] || '').toUpperCase();
+              if (rType === 'MATCH' || rType === 'FINAL') {
+                continue;
+              }
+              if (rType === 'DOMAIN-SUFFIX') {
+                const payload = parts[1] || '';
+                if (!payload || payload.startsWith('.') || payload.startsWith('-') || payload.endsWith('-')) {
+                  continue;
+                }
+              }
+              cleaned.push(trimmed);
+            }
+            cleaned.push('MATCH,DIRECT');
+            config.rules = cleaned;
+          }
+
+        """ : ""
         return """
         // Bind every proxy node and proxy-provider to the USB network interface (feth0)
         // and resolve proxy server domains over the USB gateway DNS.
@@ -78,7 +103,7 @@ final class NetworkModeManager {
           }
           config.dns['proxy-server-nameserver'] = ['\(gateway)'];
 
-          return config;
+        \(ruleGuardBlock)  return config;
         }
 
         """
@@ -644,7 +669,8 @@ final class NetworkModeManager {
         }
 
         let gw = detectUSBGateway()
-        let content = (mode == .usb) ? makeUSBScriptTemplate(gateway: gw) : wifiScriptTemplate
+        let whitelistDirect = TrafficTracker.shared.currentSettings.whitelistDirectFallback
+        let content = (mode == .usb) ? makeUSBScriptTemplate(gateway: gw, whitelistDirectFallback: whitelistDirect) : wifiScriptTemplate
         let files = targetScriptFiles()
         for file in files {
             let path = "\(profilesDir)/\(file)"
