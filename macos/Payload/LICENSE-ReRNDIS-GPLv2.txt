@@ -1,0 +1,12 @@
+Bundled Third-Party Component Attribution
+========================================
+
+This application bundles unmodified binaries of ReRNDISDaemon and rerndisctl
+from JellyBrick/ReRNDIS (https://github.com/JellyBrick/ReRNDIS).
+
+License: GNU General Public License v2.0 (GPL-2.0)
+Full license text: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+When redistributing this application, you must preserve this notice and comply
+with the GPL-2.0 terms for the bundled ReRNDIS binaries (including providing
+corresponding source access to recipients upon request).
