@@ -31,6 +31,8 @@ namespace ClashNetSwitcher
         private static int _tickCount;
         private static int _disconnectMissCount;
         private static bool _wasSecondaryUp;
+        private static ReleaseInfo? _availableUpdate;
+        private static bool _isCheckingUpdate;
 
         [STAThread]
         public static void Main(string[] args)
@@ -43,7 +45,7 @@ namespace ClashNetSwitcher
                 return;
             }
 
-            AppLogger.Info("ClashNetSwitcher Windows v3.0.0 starting");
+            AppLogger.Info($"ClashNetSwitcher Windows v{UpdateChecker.Shared.CurrentVersion} starting");
             bool trayOnly = args.Any(a => string.Equals(a, "--tray-only", StringComparison.OrdinalIgnoreCase));
 
             var app = new WpfApp { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -66,11 +68,18 @@ namespace ClashNetSwitcher
                 onUpdateSettings: UpdateSettings,
                 onResetToday: ResetToday,
                 onResetAll: ResetAll,
-                onToggleAutoLaunch: ToggleAutoLaunch
+                onToggleAutoLaunch: ToggleAutoLaunch,
+                onCheckUpdate: () => CheckForUpdatesAsync(manual: true)
             );
 
             SetupTrayIcon(app);
             RefreshAllAsync();
+
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(4000);
+                WpfApp.Current?.Dispatcher.Invoke(() => CheckForUpdatesAsync(manual: false));
+            });
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += (s, e) => OnTick();
@@ -144,6 +153,10 @@ namespace ClashNetSwitcher
 
             menu.Items.Add(new Forms.ToolStripMenuItem("查看流量与耗流排行…", null, (s, e) => { _mainWindow?.SetTab(AppTab.Traffic); RefreshTopAsync(); ShowMainWindow(); }));
             menu.Items.Add(new Forms.ToolStripMenuItem("网卡与限额设置…", null, (s, e) => { _mainWindow?.SetTab(AppTab.Settings); ShowMainWindow(); }));
+            var updateLabel = _availableUpdate != null
+                ? $"发现新版本 v{_availableUpdate.Version}…"
+                : $"检查更新 (v{UpdateChecker.Shared.CurrentVersion})…";
+            menu.Items.Add(new Forms.ToolStripMenuItem(updateLabel, null, (s, e) => { ShowMainWindow(); CheckForUpdatesAsync(manual: true); }) { Enabled = !_isCheckingUpdate });
             menu.Items.Add(new Forms.ToolStripMenuItem("打开主窗口", null, (s, e) => ShowMainWindow()));
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(new Forms.ToolStripMenuItem("退出 Clash 网络切换", null, (s, e) =>
@@ -500,6 +513,87 @@ namespace ClashNetSwitcher
             _topConsumers = new List<TopConsumer>();
             _traffic = TrafficTracker.Shared.CurrentSnapshot();
             _mainWindow?.SetFeedback(new ApplyResult { Success = true, Message = "已重置全部历史流量记录。" });
+        }
+
+        private static void CheckForUpdatesAsync(bool manual)
+        {
+            if (_isCheckingUpdate) return;
+            var today = DateTime.Now.ToString("yyyy-MM-dd");
+            var settings = TrafficTracker.Shared.CurrentSettings;
+
+            if (!manual)
+            {
+                if (string.Equals(settings.LastUpdateCheckDate, today, StringComparison.Ordinal)) return;
+                settings.LastUpdateCheckDate = today;
+                TrafficTracker.Shared.UpdateSettings(settings);
+            }
+            else if (_availableUpdate != null)
+            {
+                OpenUpdateDialog(_availableUpdate);
+                return;
+            }
+            else
+            {
+                _mainWindow?.SetFeedback(new ApplyResult { Success = true, Message = "正在检查新版本…" });
+            }
+
+            _isCheckingUpdate = true;
+            if (WpfApp.Current != null) RebuildTrayMenu(WpfApp.Current);
+
+            Task.Run(async () =>
+            {
+                var res = await UpdateChecker.Shared.CheckForUpdatesAsync();
+                WpfApp.Current?.Dispatcher.Invoke(() =>
+                {
+                    _isCheckingUpdate = false;
+                    if (res.IsAvailable && res.Release != null)
+                    {
+                        _availableUpdate = res.Release;
+                        _mainWindow?.SetAvailableUpdate(res.Release);
+                        if (manual || !string.Equals(res.Release.Version, TrafficTracker.Shared.CurrentSettings.SkippedUpdateVersion, StringComparison.Ordinal))
+                        {
+                            OpenUpdateDialog(res.Release);
+                        }
+                    }
+                    else if (manual)
+                    {
+                        if (!string.IsNullOrEmpty(res.ErrorMessage))
+                        {
+                            _mainWindow?.SetFeedback(new ApplyResult { Success = false, IsWarning = true, Message = res.ErrorMessage! });
+                        }
+                        else
+                        {
+                            _availableUpdate = null;
+                            _mainWindow?.SetAvailableUpdate(null);
+                            _mainWindow?.SetFeedback(new ApplyResult { Success = true, Message = $"当前已是最新版本 v{res.CurrentVersion}。" });
+                        }
+                    }
+                    if (WpfApp.Current != null) RebuildTrayMenu(WpfApp.Current);
+                });
+            });
+        }
+
+        private static void OpenUpdateDialog(ReleaseInfo release)
+        {
+            ShowMainWindow();
+            _mainWindow?.ShowUpdateDialog(
+                release,
+                onSkipVersion: ver =>
+                {
+                    var st = TrafficTracker.Shared.CurrentSettings;
+                    st.SkippedUpdateVersion = ver;
+                    TrafficTracker.Shared.UpdateSettings(st);
+                    _availableUpdate = null;
+                    _mainWindow?.SetAvailableUpdate(null);
+                    if (WpfApp.Current != null) RebuildTrayMenu(WpfApp.Current);
+                },
+                onRequestShutdown: () =>
+                {
+                    if (_mainWindow != null) _mainWindow.AllowClose = true;
+                    TrafficTracker.Shared.SaveNow();
+                    WpfApp.Current?.Shutdown();
+                }
+            );
         }
 
         private static void ToggleAutoLaunch(bool enabled)

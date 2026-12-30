@@ -2,7 +2,7 @@
 
 > Cross-platform dual-network proxy switcher & traffic guard for **Clash Verge Rev (Mihomo)** — keep company Wi-Fi/intranet untouched while routing every proxy node through USB tethering or a secondary USB Wi-Fi adapter.
 
-![Version](https://img.shields.io/badge/version-v3.0.0-blue)
+![Version](https://img.shields.io/badge/version-v3.1.0-blue)
 ![macOS](https://img.shields.io/badge/macOS-13.0%2B%20(Universal)-black?logo=apple)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11%20(x64)-0078D6?logo=windows)
 ![License](https://img.shields.io/badge/license-MIT%20%2B%20ReRNDIS%20GPL--2.0-green)
@@ -13,14 +13,14 @@
 
 ---
 
-## 📦 直接下载（v3.0.0）
+## 📦 直接下载（v3.1.0）
 
 前往 [**Releases 页面**](https://github.com/DylanSu0102/ClashDualNet/releases/latest) 下载对应平台安装包：
 
 | 平台 | 下载文件 | 环境要求 | 说明 |
 | :--- | :--- | :--- | :--- |
-| **macOS** | [`ClashDualNet-v3.0.0-macOS-Universal.zip`](https://github.com/DylanSu0102/ClashDualNet/releases/latest) | macOS 13.0+（Apple Silicon / Intel 通用） | 一体化版，已内置 ReRNDIS 驱动与自愈路由守护进程 |
-| **Windows** | [`ClashDualNet-v3.0.0-Windows-x64.zip`](https://github.com/DylanSu0102/ClashDualNet/releases/latest) | Windows 10 / 11（64 位） | 免安装单文件版（已内置 .NET 10 运行时），开箱即用 |
+| **macOS** | [`ClashDualNet-v3.1.0-macOS-Universal.zip`](https://github.com/DylanSu0102/ClashDualNet/releases/latest) | macOS 13.0+（Apple Silicon / Intel 通用） | 一体化版，已内置 ReRNDIS 驱动与自愈路由守护进程 |
+| **Windows** | [`ClashDualNet-v3.1.0-Windows-x64.zip`](https://github.com/DylanSu0102/ClashDualNet/releases/latest) | Windows 10 / 11（64 位） | 免安装单文件版（已内置 .NET 10 运行时），开箱即用 |
 
 ---
 
@@ -29,6 +29,7 @@
 - **一键双网模式切换**：在 **外网副网卡模式（USB / USB Wi-Fi）** 与 **默认网络模式（系统主网卡）** 之间秒级切换，自动同步 Clash Verge 扩展脚本（`Script.js` 及当前订阅关联脚本）。
 - **无感双网隔离，不影响内网**：所有代理节点与 `proxy-providers` 自动绑定 `interface-name` + `ip-version: ipv4`，代理 DNS 走副网卡网关，内网直连与 RDP 保持走主网卡。
 - **副网卡白名单直连兜底（防偷跑流量）**：在 USB / 副网卡模式下默认自动将订阅的 `MATCH / FINAL` 兜底规则重写为 `MATCH,DIRECT` 并置于末尾（同时清理畸形规则片段、挽救排在 `MATCH` 后的自定义规则），让 IDE 升级、系统更新等未匹配流量自动走主网卡直连，可在设置页按需开关。
+- **应用内一键检查与自动更新**：启动每日静默检测新版本，支持手动检查、更新日志预览、SHA-256 完整性校验、本地 Clash 代理自动回退，以及 macOS / Windows 原地自动替换重启。
 - **断线防泄漏保护**：检测到 USB 手机断开或副网卡掉线时，自动关闭 Clash TUN，避免流量意外泄漏到单位 Wi-Fi。
 - **流量统计与限额控制**：
   - 实时上下行速率、今日已用、月度账单周期用量、最近 7 天趋势柱状图
@@ -70,7 +71,7 @@ Clash Verge (Mihomo TUN)
 
 ### macOS（`ClashDualNet.app`）
 
-1. 解压 `ClashDualNet-v3.0.0-macOS-Universal.zip`，将 `ClashDualNet.app` 拖入「应用程序」（`/Applications`）。
+1. 解压 `ClashDualNet-v3.1.0-macOS-Universal.zip`，将 `ClashDualNet.app` 拖入「应用程序」（`/Applications`）。
 2. 首次打开若 macOS 提示未验证开发者，可右键 →「打开」，或在终端执行：
    ```bash
    xattr -cr /Applications/ClashDualNet.app
@@ -122,6 +123,7 @@ ClashDualNet/
 │   ├── Models.swift                 # 数据模型
 │   ├── TrafficTracker.swift         # 流量统计、账单周期与告警
 │   ├── NetworkManager.swift         # Clash Verge 脚本切换、驱动与路由管理
+│   ├── UpdateChecker.swift          # GitHub Releases 自动检查、校验与原地更新
 │   ├── main.swift                   # SwiftUI 面板与菜单栏入口
 │   ├── gen_icon.swift               # .icns 图标生成器
 │   ├── build.sh                     # 通用架构编译与打包脚本
@@ -130,7 +132,7 @@ ClashDualNet/
     ├── ClashDualNet.csproj          # .NET 10 WPF 单文件项目配置
     ├── Program.cs                   # 应用入口、系统托盘与轮询调度
     ├── Models/Models.cs             # 数据模型
-    ├── Services/                    # 网络检测、Clash Verge / Mihomo IPC、流量与日志
+    ├── Services/                    # 网络检测、Clash Verge / Mihomo IPC、自动更新、流量与日志
     ├── UI/MainWindow.cs             # 纯代码 WPF 三标签页无滚动条界面
     ├── Assets/AppIcon.ico           # 多分辨率 Windows 图标
     ├── gen_ico.swift                # .ico 图标生成器

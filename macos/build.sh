@@ -4,8 +4,8 @@ set -eu
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SRC_DIR"
 
-VERSION="3.0.0"
-BUILD_NUM="3"
+VERSION="3.1.0"
+BUILD_NUM="4"
 APP_NAME="ClashDualNet.app"
 BUILD_APP="$SRC_DIR/$APP_NAME"
 DIST_DIR="$SRC_DIR/dist"
@@ -34,9 +34,9 @@ iconutil -c icns "$SRC_DIR/AppIcon.iconset" -o "$SRC_DIR/AppIcon.icns"
 echo "=== 2. Compiling ClashDualNet v${VERSION} ==="
 FRAMEWORKS="-framework SwiftUI -framework AppKit -framework Foundation"
 
-swiftc -O -swift-version 5 -target arm64-apple-macosx13.0 $FRAMEWORKS Models.swift TrafficTracker.swift NetworkManager.swift main.swift -o "$SRC_DIR/ClashDualNet-arm64"
+swiftc -O -swift-version 5 -target arm64-apple-macosx13.0 $FRAMEWORKS Models.swift TrafficTracker.swift NetworkManager.swift UpdateChecker.swift main.swift -o "$SRC_DIR/ClashDualNet-arm64"
 
-if swiftc -O -swift-version 5 -target x86_64-apple-macosx13.0 $FRAMEWORKS Models.swift TrafficTracker.swift NetworkManager.swift main.swift -o "$SRC_DIR/ClashDualNet-x86_64" 2>/dev/null; then
+if swiftc -O -swift-version 5 -target x86_64-apple-macosx13.0 $FRAMEWORKS Models.swift TrafficTracker.swift NetworkManager.swift UpdateChecker.swift main.swift -o "$SRC_DIR/ClashDualNet-x86_64" 2>/dev/null; then
   lipo -create -output "$SRC_DIR/ClashDualNet" "$SRC_DIR/ClashDualNet-arm64" "$SRC_DIR/ClashDualNet-x86_64"
   echo "Built universal binary (arm64 + x86_64)"
 else
@@ -114,7 +114,7 @@ rm -f "$ZIP_PATH"
 ditto -c -k --sequesterRsrc --keepParent "$BUILD_APP" "$ZIP_PATH"
 
 cat <<'EOF' > "$README_PATH"
-ClashDualNet (macOS Universal v3.0.0) 使用说明
+ClashDualNet (macOS Universal v3.1.0) 使用说明
 ==============================================
 
 本应用已内置 Android USB 网络共享驱动（ReRNDIS 后台守护程序，GPL-2.0）、

@@ -49,6 +49,12 @@ final class SwitcherViewModel: ObservableObject {
     @Published var testItems: [TestItem] = []
     @Published var showTests = false
     @Published var lastTestTime: Date? = nil
+    @Published var availableUpdate: ReleaseInfo? = nil
+    @Published var showUpdateSheet = false
+    @Published var isCheckingUpdate = false
+    @Published var isDownloadingUpdate = false
+    @Published var updateProgress: Double = 0
+    @Published var updateStatusText: String = ""
 
     private var timer: Timer?
     private var tickCount = 0
@@ -63,6 +69,82 @@ final class SwitcherViewModel: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
             self?.onTick()
         }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
+            self?.checkForUpdates(manual: false)
+        }
+    }
+
+    func checkForUpdates(manual: Bool) {
+        guard !isCheckingUpdate && !isDownloadingUpdate else { return }
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
+        df.dateFormat = "yyyy-MM-dd"
+        let today = df.string(from: Date())
+
+        if !manual {
+            if settings.lastUpdateCheckDate == today { return }
+            var s = settings
+            s.lastUpdateCheckDate = today
+            updateSettings(s)
+        } else {
+            isCheckingUpdate = true
+            feedback = ApplyResult(success: true, isWarning: false, message: "正在检查新版本…")
+        }
+
+        UpdateChecker.shared.checkForUpdates { [weak self] result in
+            guard let self = self else { return }
+            self.isCheckingUpdate = false
+            switch result {
+            case .available(let info):
+                self.availableUpdate = info
+                if manual || info.version != self.settings.skippedUpdateVersion {
+                    self.showUpdateSheet = true
+                    if manual {
+                        self.feedback = nil
+                    }
+                }
+            case .upToDate(let ver):
+                if manual {
+                    self.availableUpdate = nil
+                    self.feedback = ApplyResult(success: true, isWarning: false, message: "当前已是最新版本 v\(ver)。")
+                }
+            case .failed(let msg):
+                if manual {
+                    self.feedback = ApplyResult(success: false, isWarning: true, message: msg)
+                }
+            }
+        }
+    }
+
+    func skipUpdate(_ release: ReleaseInfo) {
+        var s = settings
+        s.skippedUpdateVersion = release.version
+        updateSettings(s)
+        availableUpdate = nil
+        showUpdateSheet = false
+    }
+
+    func startUpdateInstall(_ release: ReleaseInfo) {
+        guard !isDownloadingUpdate else { return }
+        isDownloadingUpdate = true
+        updateProgress = 0
+        updateStatusText = "准备下载更新…"
+        UpdateChecker.shared.downloadAndInstall(
+            release: release,
+            onProgress: { [weak self] progress, text in
+                self?.updateProgress = progress
+                self?.updateStatusText = text
+            },
+            onCompletion: { [weak self] res in
+                guard let self = self else { return }
+                self.isDownloadingUpdate = false
+                self.updateStatusText = res.message
+                if !res.success || res.isWarning {
+                    self.feedback = res
+                    self.showUpdateSheet = false
+                }
+            }
+        )
     }
 
     deinit {
@@ -392,6 +474,74 @@ struct ContentView: View {
         }
         .padding(16)
         .frame(width: 600, height: 745)
+        .sheet(isPresented: $vm.showUpdateSheet) {
+            if let rel = vm.availableUpdate {
+                updateSheetView(rel)
+            }
+        }
+    }
+
+    private func updateSheetView(_ release: ReleaseInfo) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 28))
+                    .foregroundColor(.accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("发现新版本 v\(release.version)")
+                        .font(.headline)
+                    Text("当前版本 v\(UpdateChecker.shared.currentVersion)  →  v\(release.version)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+            }
+
+            Divider()
+
+            Text("更新内容")
+                .font(.caption.weight(.semibold))
+                .foregroundColor(.secondary)
+
+            ScrollView {
+                Text(release.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "常规改进与问题修复。" : release.notes)
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
+            .frame(height: 150)
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color(NSColor.controlBackgroundColor)))
+
+            if vm.isDownloadingUpdate || !vm.updateStatusText.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ProgressView(value: vm.updateProgress, total: 1.0)
+                    Text(vm.updateStatusText)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+
+            HStack {
+                Button("跳过此版本") { vm.skipUpdate(release) }
+                    .disabled(vm.isDownloadingUpdate)
+                Button("GitHub") {
+                    if let url = URL(string: release.htmlURL) {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                Spacer()
+                Button("稍后") { vm.showUpdateSheet = false }
+                    .disabled(vm.isDownloadingUpdate)
+                Button(vm.isDownloadingUpdate ? "正在更新…" : "立即更新") {
+                    vm.startUpdateInstall(release)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(vm.isDownloadingUpdate)
+            }
+        }
+        .padding(18)
+        .frame(width: 460)
     }
 
     // MARK: Header
@@ -413,6 +563,9 @@ struct ContentView: View {
                         .padding(.vertical, 1)
                         .background(Capsule().fill(Color.accentColor.opacity(0.14)))
                         .foregroundColor(.accentColor)
+                    Text("v\(UpdateChecker.shared.currentVersion)")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
                 HStack(spacing: 6) {
                     Circle()
@@ -430,6 +583,23 @@ struct ContentView: View {
             }
 
             Spacer()
+
+            if let rel = vm.availableUpdate {
+                Button(action: { vm.showUpdateSheet = true }) {
+                    Label("新版本 v\(rel.version)", systemImage: "arrow.up.circle.fill")
+                        .font(.caption.weight(.medium))
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+            } else {
+                Button(action: { vm.checkForUpdates(manual: true) }) {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.system(size: 13, weight: .medium))
+                }
+                .buttonStyle(.bordered)
+                .help("检查更新")
+                .disabled(vm.isBusy || vm.isCheckingUpdate || vm.isDownloadingUpdate)
+            }
 
             Button(action: { vm.refresh() }) {
                 Image(systemName: "arrow.clockwise")
@@ -1562,6 +1732,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         settingsItem.target = self
         statusMenu.addItem(settingsItem)
 
+        let updateTitle = vm.availableUpdate.map { "发现新版本 v\($0.version)…" } ?? "检查更新 (v\(UpdateChecker.shared.currentVersion))…"
+        let updateItem = NSMenuItem(title: updateTitle, action: #selector(checkUpdatesFromMenu), keyEquivalent: "")
+        updateItem.target = self
+        updateItem.isEnabled = !vm.isCheckingUpdate && !vm.isDownloadingUpdate
+        statusMenu.addItem(updateItem)
+
         statusMenu.addItem(NSMenuItem.separator())
 
         let quitItem = NSMenuItem(title: "退出 Clash 网络切换", action: #selector(quitApp), keyEquivalent: "q")
@@ -1619,6 +1795,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc func openSettingsTab() {
         vm.selectedTab = .settings
         openMainWindow()
+    }
+
+    @objc func checkUpdatesFromMenu() {
+        openMainWindow()
+        if vm.availableUpdate != nil {
+            vm.showUpdateSheet = true
+        } else {
+            vm.checkForUpdates(manual: true)
+        }
     }
 
     @objc func openMainWindow() {

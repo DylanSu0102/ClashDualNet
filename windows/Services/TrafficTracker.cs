@@ -83,7 +83,9 @@ namespace ClashNetSwitcher.Services
                         SelectedAdapterName = s.SelectedAdapterName,
                         IntranetTestHost = s.IntranetTestHost,
                         ShowUsageInTray = s.ShowUsageInTray,
-                        ClashExePath = s.ClashExePath ?? ""
+                        ClashExePath = s.ClashExePath ?? "",
+                        SkippedUpdateVersion = s.SkippedUpdateVersion ?? "",
+                        LastUpdateCheckDate = s.LastUpdateCheckDate ?? ""
                     };
                 }
             }
@@ -100,6 +102,8 @@ namespace ClashNetSwitcher.Services
                 newSettings.SelectedAdapterName ??= "";
                 newSettings.IntranetTestHost ??= "";
                 newSettings.ClashExePath ??= "";
+                newSettings.SkippedUpdateVersion ??= "";
+                newSettings.LastUpdateCheckDate ??= "";
 
                 if (!string.Equals(_ledger.Settings.SelectedAdapterName, newSettings.SelectedAdapterName, StringComparison.OrdinalIgnoreCase))
                 {

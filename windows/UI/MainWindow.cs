@@ -58,6 +58,7 @@ namespace ClashNetSwitcher.UI
         private readonly Action _onResetToday;
         private readonly Action _onResetAll;
         private readonly Action<bool> _onToggleAutoLaunch;
+        private readonly Action _onCheckUpdate;
 
         public bool AllowClose { get; set; }
 
@@ -68,6 +69,8 @@ namespace ClashNetSwitcher.UI
         // Header refs
         private readonly Ellipse _headerDot = new Ellipse { Width = 7, Height = 7 };
         private readonly TextBlock _headerModeText = new TextBlock();
+        private ReleaseInfo? _availableUpdate;
+        private Button? _updateBtn;
 
         // Feedback / busy
         private readonly Border _feedbackBanner = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
@@ -97,7 +100,8 @@ namespace ClashNetSwitcher.UI
             Action<TrafficSettings> onUpdateSettings,
             Action onResetToday,
             Action onResetAll,
-            Action<bool> onToggleAutoLaunch)
+            Action<bool> onToggleAutoLaunch,
+            Action onCheckUpdate)
         {
             _getStatus = getStatus;
             _getTraffic = getTraffic;
@@ -116,6 +120,7 @@ namespace ClashNetSwitcher.UI
             _onResetToday = onResetToday;
             _onResetAll = onResetAll;
             _onToggleAutoLaunch = onToggleAutoLaunch;
+            _onCheckUpdate = onCheckUpdate;
 
             Title = "ClashDualNet — Clash 双网切换 (Windows)";
             Width = 656;
@@ -316,6 +321,14 @@ namespace ClashNetSwitcher.UI
                 Margin = new Thickness(8, 1, 0, 0),
                 Child = new TextBlock { Text = "Windows 通用版", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = AccentBlue }
             });
+            topRow.Children.Add(new TextBlock
+            {
+                Text = $"v{UpdateChecker.Shared.CurrentVersion}",
+                FontSize = 10.5,
+                Foreground = TextSecondary,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(6, 1, 0, 0)
+            });
             titleStack.Children.Add(topRow);
 
             var statusRow = new StackPanel { Orientation = WpfOrientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
@@ -330,13 +343,159 @@ namespace ClashNetSwitcher.UI
             Grid.SetColumn(titleStack, 1);
             grid.Children.Add(titleStack);
 
+            var rightBtns = new StackPanel { Orientation = WpfOrientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _updateBtn = MakeButton("检查更新", isPrimary: false, onClick: _onCheckUpdate);
+            _updateBtn.Padding = new Thickness(10, 6, 10, 6);
+            _updateBtn.Margin = new Thickness(0, 0, 6, 0);
+            UpdateHeaderUpdateButton();
+            rightBtns.Children.Add(_updateBtn);
+
             var refreshBtn = MakeButton("↻ 刷新", isPrimary: false, onClick: _onRefresh);
             refreshBtn.Padding = new Thickness(12, 6, 12, 6);
-            refreshBtn.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(refreshBtn, 2);
-            grid.Children.Add(refreshBtn);
+            rightBtns.Children.Add(refreshBtn);
+            Grid.SetColumn(rightBtns, 2);
+            grid.Children.Add(rightBtns);
 
             return grid;
+        }
+
+        public void SetAvailableUpdate(ReleaseInfo? release)
+        {
+            _availableUpdate = release;
+            UpdateHeaderUpdateButton();
+        }
+
+        private void UpdateHeaderUpdateButton()
+        {
+            if (_updateBtn == null) return;
+            if (_availableUpdate != null)
+            {
+                _updateBtn.Content = $"↑ v{_availableUpdate.Version}";
+                _updateBtn.Background = AccentBlue;
+                _updateBtn.Foreground = WpfBrush.Equals(AccentBlue, Brushes.White) ? TextPrimary : Brushes.White;
+                _updateBtn.BorderThickness = new Thickness(0);
+            }
+            else
+            {
+                _updateBtn.Content = "检查更新";
+                _updateBtn.Background = CardBg;
+                _updateBtn.Foreground = TextPrimary;
+                _updateBtn.BorderBrush = CardBorder;
+                _updateBtn.BorderThickness = new Thickness(1);
+            }
+        }
+
+        public void ShowUpdateDialog(ReleaseInfo release, Action<string> onSkipVersion, Action onRequestShutdown)
+        {
+            var dlg = new Window
+            {
+                Title = $"发现新版本 v{release.Version}",
+                Width = 480,
+                Height = 360,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = IsVisible ? this : null,
+                Background = BgCanvas,
+                FontFamily = FontFamily,
+                Icon = Icon
+            };
+
+            var root = new Grid { Margin = new Thickness(18) };
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var head = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+            head.Children.Add(new TextBlock { Text = $"发现新版本 v{release.Version}", FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = TextPrimary });
+            head.Children.Add(new TextBlock { Text = $"当前版本 v{UpdateChecker.Shared.CurrentVersion}  →  v{release.Version}", FontSize = 11.5, Foreground = TextSecondary, Margin = new Thickness(0, 3, 0, 0) });
+            Grid.SetRow(head, 0);
+            root.Children.Add(head);
+
+            var notesLabel = new TextBlock { Text = "更新内容", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = TextSecondary, Margin = new Thickness(0, 0, 0, 4) };
+            Grid.SetRow(notesLabel, 1);
+            root.Children.Add(notesLabel);
+
+            var notesBox = new TextBox
+            {
+                Text = string.IsNullOrWhiteSpace(release.Notes) ? "常规改进与问题修复。" : release.Notes,
+                IsReadOnly = true,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Background = CardBg,
+                BorderBrush = CardBorder,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(8),
+                FontSize = 11.5,
+                Foreground = TextPrimary
+            };
+            Grid.SetRow(notesBox, 2);
+            root.Children.Add(notesBox);
+
+            var progPanel = new StackPanel { Margin = new Thickness(0, 10, 0, 8), Visibility = Visibility.Collapsed };
+            var progBar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 8 };
+            var progText = new TextBlock { FontSize = 11, Foreground = TextSecondary, Margin = new Thickness(0, 4, 0, 0) };
+            progPanel.Children.Add(progBar);
+            progPanel.Children.Add(progText);
+            Grid.SetRow(progPanel, 3);
+            root.Children.Add(progPanel);
+
+            var btnRow = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+            var leftBtns = new StackPanel { Orientation = WpfOrientation.Horizontal, HorizontalAlignment = Wpf.HorizontalAlignment.Left };
+            var rightBtnsDlg = new StackPanel { Orientation = WpfOrientation.Horizontal, HorizontalAlignment = Wpf.HorizontalAlignment.Right };
+
+            Button? skipBtn = null, laterBtn = null, updateNowBtn = null;
+            skipBtn = MakeButton("跳过此版本", isPrimary: false, () => { onSkipVersion(release.Version); dlg.Close(); });
+            skipBtn.Margin = new Thickness(0, 0, 6, 0);
+            var ghBtn = MakeButton("GitHub", isPrimary: false, () =>
+            {
+                try { Process.Start(new ProcessStartInfo { FileName = release.HtmlUrl, UseShellExecute = true }); } catch { }
+            });
+            leftBtns.Children.Add(skipBtn);
+            leftBtns.Children.Add(ghBtn);
+
+            laterBtn = MakeButton("稍后", isPrimary: false, () => dlg.Close());
+            laterBtn.Margin = new Thickness(0, 0, 6, 0);
+            updateNowBtn = MakeButton("立即下载并更新", isPrimary: true, () =>
+            {
+                if (skipBtn != null) skipBtn.IsEnabled = false;
+                if (laterBtn != null) laterBtn.IsEnabled = false;
+                if (updateNowBtn != null) { updateNowBtn.IsEnabled = false; updateNowBtn.Content = "正在更新…"; }
+                progPanel.Visibility = Visibility.Visible;
+                progBar.Value = 0;
+                progText.Text = "准备下载更新…";
+
+                _ = Task.Run(async () =>
+                {
+                    var res = await UpdateChecker.Shared.DownloadAndApplyAsync(
+                        release,
+                        (frac, msg) => Dispatcher.Invoke(() => { progBar.Value = frac; progText.Text = msg; }),
+                        () => Dispatcher.Invoke(onRequestShutdown)
+                    );
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (!res.Success || res.IsWarning)
+                        {
+                            progText.Text = res.Message;
+                            progText.Foreground = RedErr;
+                            if (skipBtn != null) skipBtn.IsEnabled = true;
+                            if (laterBtn != null) laterBtn.IsEnabled = true;
+                            if (updateNowBtn != null) { updateNowBtn.IsEnabled = true; updateNowBtn.Content = "重试更新"; }
+                            SetFeedback(res);
+                        }
+                    });
+                });
+            });
+            rightBtnsDlg.Children.Add(laterBtn);
+            rightBtnsDlg.Children.Add(updateNowBtn);
+            btnRow.Children.Add(leftBtns);
+            btnRow.Children.Add(rightBtnsDlg);
+            Grid.SetRow(btnRow, 4);
+            root.Children.Add(btnRow);
+
+            dlg.Content = root;
+            dlg.ShowDialog();
         }
 
         private UIElement BuildTabBar()

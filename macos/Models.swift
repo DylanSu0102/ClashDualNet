@@ -110,6 +110,8 @@ struct TrafficSettings: Codable, Equatable {
     var spikeThresholdMBps: Double = 2.0
     var showUsageInMenuBar: Bool = true
     var intranetTestHost: String = ""      // 可选 host:port，留空则跳过内网测试
+    var skippedUpdateVersion: String = ""
+    var lastUpdateCheckDate: String = ""
 
     init() {}
 
@@ -124,6 +126,8 @@ struct TrafficSettings: Codable, Equatable {
         self.spikeThresholdMBps = try c.decodeIfPresent(Double.self, forKey: .spikeThresholdMBps) ?? 2.0
         self.showUsageInMenuBar = try c.decodeIfPresent(Bool.self, forKey: .showUsageInMenuBar) ?? true
         self.intranetTestHost = try c.decodeIfPresent(String.self, forKey: .intranetTestHost) ?? ""
+        self.skippedUpdateVersion = try c.decodeIfPresent(String.self, forKey: .skippedUpdateVersion) ?? ""
+        self.lastUpdateCheckDate = try c.decodeIfPresent(String.self, forKey: .lastUpdateCheckDate) ?? ""
     }
 }
 

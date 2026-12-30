@@ -140,6 +140,12 @@ namespace ClashNetSwitcher.Models
 
         [JsonPropertyName("clashExePath")]
         public string ClashExePath { get; set; } = "";
+
+        [JsonPropertyName("skippedUpdateVersion")]
+        public string SkippedUpdateVersion { get; set; } = "";
+
+        [JsonPropertyName("lastUpdateCheckDate")]
+        public string LastUpdateCheckDate { get; set; } = "";
     }
 
     public sealed class DailyTrafficRecord
