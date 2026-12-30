@@ -74,7 +74,7 @@ final class UpdateChecker: NSObject {
     static let repo = "DylanSu0102/ClashDualNet"
 
     var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.1.1"
     }
 
     static func normalizeVersion(_ raw: String) -> String {

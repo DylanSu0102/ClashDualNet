@@ -50,7 +50,7 @@ namespace ClashNetSwitcher.Services
                 {
                     return $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
                 }
-                return "3.1.0";
+                return "3.1.1";
             }
         }
 

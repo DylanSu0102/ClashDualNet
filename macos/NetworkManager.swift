@@ -72,6 +72,19 @@ final class NetworkModeManager {
             config.rules = cleaned;
           }
 
+          if (!config.sniffer || typeof config.sniffer !== 'object') {
+            config.sniffer = {};
+          }
+          config.sniffer.enable = true;
+          config.sniffer['parse-pure-ip'] = true;
+          config.sniffer['override-destination'] = true;
+          if (!config.sniffer.sniff || typeof config.sniffer.sniff !== 'object') {
+            config.sniffer.sniff = {
+              TLS: { ports: [443, 8443] },
+              HTTP: { ports: [80, '8080-8880'], 'override-destination': true },
+            };
+          }
+
         """ : ""
         return """
         // Bind every proxy node and proxy-provider to the USB network interface (feth0)

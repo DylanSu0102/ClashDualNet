@@ -4,7 +4,7 @@ set -eu
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SRC_DIR"
 
-VERSION="3.1.0"
+VERSION="3.1.1"
 DIST_DIR="$SRC_DIR/dist"
 PUBLISH_DIR="$SRC_DIR/bin/Release/net10.0-windows/win-x64/publish"
 EXE_NAME="ClashDualNet.exe"
@@ -32,7 +32,7 @@ rm -f "$DIST_DIR/$EXE_NAME" "$ZIP_PATH"
 cp "$PUBLISH_DIR/$EXE_NAME" "$DIST_DIR/$EXE_NAME"
 
 cat <<'EOF' > "$README_PATH"
-ClashDualNet (Windows x64 v3.1.0) 使用说明
+ClashDualNet (Windows x64 v3.1.1) 使用说明
 ==========================================
 
 本程序为免安装单文件版（已内置 .NET 运行环境，无需额外安装依赖），
