@@ -2,7 +2,7 @@
 
 > Cross-platform dual-network proxy switcher & traffic guard for **Clash Verge Rev (Mihomo)** — keep company Wi-Fi/intranet untouched while routing every proxy node through USB tethering or a secondary USB Wi-Fi adapter.
 
-![Version](https://img.shields.io/badge/version-v3.1.1-blue)
+![Version](https://img.shields.io/badge/version-v3.1.2-blue)
 ![macOS](https://img.shields.io/badge/macOS-13.0%2B%20(Universal)-black?logo=apple)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11%20(x64)-0078D6?logo=windows)
 ![License](https://img.shields.io/badge/license-MIT%20%2B%20ReRNDIS%20GPL--2.0-green)
@@ -13,14 +13,14 @@
 
 ---
 
-## 📦 直接下载（v3.1.1）
+## 📦 直接下载（v3.1.2）
 
 前往 [**Releases 页面**](https://github.com/DylanSu0102/ClashDualNet/releases/latest) 下载对应平台安装包：
 
 | 平台 | 下载文件 | 环境要求 | 说明 |
 | :--- | :--- | :--- | :--- |
-| **macOS** | [`ClashDualNet-v3.1.1-macOS-Universal.zip`](https://github.com/DylanSu0102/ClashDualNet/releases/latest) | macOS 13.0+（Apple Silicon / Intel 通用） | 一体化版，已内置 ReRNDIS 驱动与自愈路由守护进程 |
-| **Windows** | [`ClashDualNet-v3.1.1-Windows-x64.zip`](https://github.com/DylanSu0102/ClashDualNet/releases/latest) | Windows 10 / 11（64 位） | 免安装单文件版（已内置 .NET 10 运行时），开箱即用 |
+| **macOS** | [`ClashDualNet-v3.1.2-macOS-Universal.zip`](https://github.com/DylanSu0102/ClashDualNet/releases/latest) | macOS 13.0+（Apple Silicon / Intel 通用） | 一体化版，已内置 ReRNDIS 驱动与自愈路由守护进程 |
+| **Windows** | [`ClashDualNet-v3.1.2-Windows-x64.zip`](https://github.com/DylanSu0102/ClashDualNet/releases/latest) | Windows 10 / 11（64 位） | 免安装单文件版（已内置 .NET 10 运行时），开箱即用 |
 
 ---
 
@@ -71,7 +71,7 @@ Clash Verge (Mihomo TUN)
 
 ### macOS（`ClashDualNet.app`）
 
-1. 解压 `ClashDualNet-v3.1.1-macOS-Universal.zip`，将 `ClashDualNet.app` 拖入「应用程序」（`/Applications`）。
+1. 解压 `ClashDualNet-v3.1.2-macOS-Universal.zip`，将 `ClashDualNet.app` 拖入「应用程序」（`/Applications`）。
 2. 首次打开若 macOS 提示未验证开发者，可右键 →「打开」，或在终端执行：
    ```bash
    xattr -cr /Applications/ClashDualNet.app

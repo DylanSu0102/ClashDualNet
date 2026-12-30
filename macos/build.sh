@@ -4,8 +4,8 @@ set -eu
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SRC_DIR"
 
-VERSION="3.1.1"
-BUILD_NUM="5"
+VERSION="3.1.2"
+BUILD_NUM="6"
 APP_NAME="ClashDualNet.app"
 BUILD_APP="$SRC_DIR/$APP_NAME"
 DIST_DIR="$SRC_DIR/dist"
@@ -114,7 +114,7 @@ rm -f "$ZIP_PATH"
 ditto -c -k --sequesterRsrc --keepParent "$BUILD_APP" "$ZIP_PATH"
 
 cat <<'EOF' > "$README_PATH"
-ClashDualNet (macOS Universal v3.1.1) 使用说明
+ClashDualNet (macOS Universal v3.1.2) 使用说明
 ==============================================
 
 本应用已内置 Android USB 网络共享驱动（ReRNDIS 后台守护程序，GPL-2.0）、
