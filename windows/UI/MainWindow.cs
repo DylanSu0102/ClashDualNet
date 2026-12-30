@@ -445,6 +445,9 @@ namespace ClashNetSwitcher.UI
             var leftBtns = new StackPanel { Orientation = WpfOrientation.Horizontal, HorizontalAlignment = Wpf.HorizontalAlignment.Left };
             var rightBtnsDlg = new StackPanel { Orientation = WpfOrientation.Horizontal, HorizontalAlignment = Wpf.HorizontalAlignment.Right };
 
+            bool isUpdating = false;
+            dlg.Closing += (s, e) => { if (isUpdating) e.Cancel = true; };
+
             Button? skipBtn = null, laterBtn = null, updateNowBtn = null;
             skipBtn = MakeButton("跳过此版本", isPrimary: false, () => { onSkipVersion(release.Version); dlg.Close(); });
             skipBtn.Margin = new Thickness(0, 0, 6, 0);
@@ -459,11 +462,11 @@ namespace ClashNetSwitcher.UI
             laterBtn.Margin = new Thickness(0, 0, 6, 0);
             updateNowBtn = MakeButton("立即下载并更新", isPrimary: true, () =>
             {
-                if (skipBtn != null) skipBtn.IsEnabled = false;
-                if (laterBtn != null) laterBtn.IsEnabled = false;
-                if (updateNowBtn != null) { updateNowBtn.IsEnabled = false; updateNowBtn.Content = "正在更新…"; }
+                isUpdating = true;
+                btnRow.Visibility = Visibility.Collapsed;
                 progPanel.Visibility = Visibility.Visible;
                 progBar.Value = 0;
+                progText.Foreground = TextSecondary;
                 progText.Text = "准备下载更新…";
 
                 _ = Task.Run(async () =>
@@ -471,16 +474,16 @@ namespace ClashNetSwitcher.UI
                     var res = await UpdateChecker.Shared.DownloadAndApplyAsync(
                         release,
                         (frac, msg) => Dispatcher.Invoke(() => { progBar.Value = frac; progText.Text = msg; }),
-                        () => Dispatcher.Invoke(onRequestShutdown)
+                        () => Dispatcher.Invoke(() => { isUpdating = false; dlg.Close(); onRequestShutdown(); })
                     );
                     Dispatcher.Invoke(() =>
                     {
                         if (!res.Success || res.IsWarning)
                         {
+                            isUpdating = false;
+                            btnRow.Visibility = Visibility.Visible;
                             progText.Text = res.Message;
                             progText.Foreground = RedErr;
-                            if (skipBtn != null) skipBtn.IsEnabled = true;
-                            if (laterBtn != null) laterBtn.IsEnabled = true;
                             if (updateNowBtn != null) { updateNowBtn.IsEnabled = true; updateNowBtn.Content = "重试更新"; }
                             SetFeedback(res);
                         }

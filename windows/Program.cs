@@ -23,6 +23,7 @@ namespace ClashNetSwitcher
         private static Forms.NotifyIcon? _trayIcon;
         private static MainWindow? _mainWindow;
         private static DispatcherTimer? _timer;
+        private static DispatcherTimer? _updateTimer;
 
         private static LiveStatus _status = new LiveStatus();
         private static TrafficSnapshot _traffic = new TrafficSnapshot();
@@ -84,6 +85,10 @@ namespace ClashNetSwitcher
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += (s, e) => OnTick();
             _timer.Start();
+
+            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            _updateTimer.Tick += (s, e) => CheckForUpdatesAsync(manual: false);
+            _updateTimer.Start();
 
             if (!trayOnly)
             {
@@ -523,7 +528,9 @@ namespace ClashNetSwitcher
 
             if (!manual)
             {
-                if (string.Equals(settings.LastUpdateCheckDate, today, StringComparison.Ordinal)) return;
+                var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                if (now - settings.LastUpdateCheckTimestamp < 6 * 3600) return;
+                settings.LastUpdateCheckTimestamp = now;
                 settings.LastUpdateCheckDate = today;
                 TrafficTracker.Shared.UpdateSettings(settings);
             }
@@ -592,6 +599,7 @@ namespace ClashNetSwitcher
                     if (_mainWindow != null) _mainWindow.AllowClose = true;
                     TrafficTracker.Shared.SaveNow();
                     WpfApp.Current?.Shutdown();
+                    _ = Task.Delay(600).ContinueWith(_ => Environment.Exit(0));
                 }
             );
         }

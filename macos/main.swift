@@ -53,10 +53,12 @@ final class SwitcherViewModel: ObservableObject {
     @Published var showUpdateSheet = false
     @Published var isCheckingUpdate = false
     @Published var isDownloadingUpdate = false
+    @Published var isApplyingUpdate = false
     @Published var updateProgress: Double = 0
     @Published var updateStatusText: String = ""
 
     private var timer: Timer?
+    private var updateCheckTimer: Timer?
     private var tickCount = 0
     private let manager = NetworkModeManager.shared
     private let tracker = TrafficTracker.shared
@@ -72,18 +74,23 @@ final class SwitcherViewModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
             self?.checkForUpdates(manual: false)
         }
+        updateCheckTimer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
+            self?.checkForUpdates(manual: false)
+        }
     }
 
     func checkForUpdates(manual: Bool) {
-        guard !isCheckingUpdate && !isDownloadingUpdate else { return }
+        guard !isCheckingUpdate && !isDownloadingUpdate && !isApplyingUpdate else { return }
+        let now = Date().timeIntervalSince1970
         let df = DateFormatter()
         df.locale = Locale(identifier: "en_US_POSIX")
         df.dateFormat = "yyyy-MM-dd"
         let today = df.string(from: Date())
 
         if !manual {
-            if settings.lastUpdateCheckDate == today { return }
+            if now - settings.lastUpdateCheckTimestamp < 6 * 3600 { return }
             var s = settings
+            s.lastUpdateCheckTimestamp = now
             s.lastUpdateCheckDate = today
             updateSettings(s)
         } else {
@@ -125,8 +132,9 @@ final class SwitcherViewModel: ObservableObject {
     }
 
     func startUpdateInstall(_ release: ReleaseInfo) {
-        guard !isDownloadingUpdate else { return }
+        guard !isDownloadingUpdate && !isApplyingUpdate else { return }
         isDownloadingUpdate = true
+        isApplyingUpdate = false
         updateProgress = 0
         updateStatusText = "准备下载更新…"
         UpdateChecker.shared.downloadAndInstall(
@@ -139,7 +147,10 @@ final class SwitcherViewModel: ObservableObject {
                 guard let self = self else { return }
                 self.isDownloadingUpdate = false
                 self.updateStatusText = res.message
-                if !res.success || res.isWarning {
+                if res.success && !res.isWarning {
+                    self.isApplyingUpdate = true
+                } else {
+                    self.isApplyingUpdate = false
                     self.feedback = res
                     self.showUpdateSheet = false
                 }
@@ -149,6 +160,7 @@ final class SwitcherViewModel: ObservableObject {
 
     deinit {
         timer?.invalidate()
+        updateCheckTimer?.invalidate()
     }
 
     private func onTick() {
@@ -513,31 +525,36 @@ struct ContentView: View {
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color(NSColor.controlBackgroundColor)))
 
-            if vm.isDownloadingUpdate || !vm.updateStatusText.isEmpty {
+            if vm.isDownloadingUpdate || vm.isApplyingUpdate || !vm.updateStatusText.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     ProgressView(value: vm.updateProgress, total: 1.0)
-                    Text(vm.updateStatusText)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    HStack(spacing: 6) {
+                        if vm.isApplyingUpdate {
+                            ProgressView()
+                                .controlSize(.mini)
+                        }
+                        Text(vm.updateStatusText)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
                 }
             }
 
-            HStack {
-                Button("跳过此版本") { vm.skipUpdate(release) }
-                    .disabled(vm.isDownloadingUpdate)
-                Button("GitHub") {
-                    if let url = URL(string: release.htmlURL) {
-                        NSWorkspace.shared.open(url)
+            if !vm.isDownloadingUpdate && !vm.isApplyingUpdate {
+                HStack {
+                    Button("跳过此版本") { vm.skipUpdate(release) }
+                    Button("GitHub") {
+                        if let url = URL(string: release.htmlURL) {
+                            NSWorkspace.shared.open(url)
+                        }
                     }
+                    Spacer()
+                    Button("稍后") { vm.showUpdateSheet = false }
+                    Button("立即更新") {
+                        vm.startUpdateInstall(release)
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                Spacer()
-                Button("稍后") { vm.showUpdateSheet = false }
-                    .disabled(vm.isDownloadingUpdate)
-                Button(vm.isDownloadingUpdate ? "正在更新…" : "立即更新") {
-                    vm.startUpdateInstall(release)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(vm.isDownloadingUpdate)
             }
         }
         .padding(18)

@@ -85,7 +85,8 @@ namespace ClashNetSwitcher.Services
                         ShowUsageInTray = s.ShowUsageInTray,
                         ClashExePath = s.ClashExePath ?? "",
                         SkippedUpdateVersion = s.SkippedUpdateVersion ?? "",
-                        LastUpdateCheckDate = s.LastUpdateCheckDate ?? ""
+                        LastUpdateCheckDate = s.LastUpdateCheckDate ?? "",
+                        LastUpdateCheckTimestamp = s.LastUpdateCheckTimestamp
                     };
                 }
             }

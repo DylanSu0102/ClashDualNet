@@ -112,6 +112,7 @@ struct TrafficSettings: Codable, Equatable {
     var intranetTestHost: String = ""      // 可选 host:port，留空则跳过内网测试
     var skippedUpdateVersion: String = ""
     var lastUpdateCheckDate: String = ""
+    var lastUpdateCheckTimestamp: Double = 0
 
     init() {}
 
@@ -128,6 +129,7 @@ struct TrafficSettings: Codable, Equatable {
         self.intranetTestHost = try c.decodeIfPresent(String.self, forKey: .intranetTestHost) ?? ""
         self.skippedUpdateVersion = try c.decodeIfPresent(String.self, forKey: .skippedUpdateVersion) ?? ""
         self.lastUpdateCheckDate = try c.decodeIfPresent(String.self, forKey: .lastUpdateCheckDate) ?? ""
+        self.lastUpdateCheckTimestamp = try c.decodeIfPresent(Double.self, forKey: .lastUpdateCheckTimestamp) ?? 0
     }
 }
 

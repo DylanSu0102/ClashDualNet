@@ -530,6 +530,10 @@ final class UpdateChecker: NSObject {
               sleep 0.2
               i=$((i + 1))
             done
+            if kill -0 "$OLD_PID" 2>/dev/null; then
+              kill "$OLD_PID" 2>/dev/null || true
+              sleep 0.5
+            fi
             BACKUP_APP="${TARGET_APP}.bak-update"
             rm -rf "$BACKUP_APP"
             if ! mv "$TARGET_APP" "$BACKUP_APP"; then
@@ -589,8 +593,17 @@ final class UpdateChecker: NSObject {
             DispatchQueue.main.async {
                 onCompletion(ApplyResult(success: true, isWarning: false, message: "正在应用更新并重启 ClashDualNet…"))
                 TrafficTracker.shared.saveNow()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    for w in NSApp.windows {
+                        for sheet in w.sheets {
+                            w.endSheet(sheet)
+                        }
+                        w.orderOut(nil)
+                    }
                     NSApp.terminate(nil)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                        Darwin.exit(0)
+                    }
                 }
             }
         }

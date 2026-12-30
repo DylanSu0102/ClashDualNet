@@ -462,6 +462,11 @@ ping -n 1 127.0.0.1 >nul
 goto wait_loop
 
 :do_replace
+tasklist /FI ""PID eq %OLD_PID%"" 2>nul | find ""%OLD_PID%"" >nul
+if not errorlevel 1 (
+  taskkill /PID %OLD_PID% /F >nul 2>&1
+  ping -n 2 127.0.0.1 >nul
+)
 if exist ""%BAK_EXE%"" del /f /q ""%BAK_EXE%"" >nul 2>&1
 move /y ""%TARGET_EXE%"" ""%BAK_EXE%"" >nul 2>&1
 copy /y ""%NEW_EXE%"" ""%TARGET_EXE%"" >nul 2>&1

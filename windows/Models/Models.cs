@@ -146,6 +146,9 @@ namespace ClashNetSwitcher.Models
 
         [JsonPropertyName("lastUpdateCheckDate")]
         public string LastUpdateCheckDate { get; set; } = "";
+
+        [JsonPropertyName("lastUpdateCheckTimestamp")]
+        public double LastUpdateCheckTimestamp { get; set; } = 0;
     }
 
     public sealed class DailyTrafficRecord
